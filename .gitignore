@@ -1,0 +1,7 @@
+*.log
+*.pid
+*.tmp
+.last_*
+optimized_apps.txt
+restricted_apps.txt
+*.zip

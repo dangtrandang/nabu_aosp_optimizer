@@ -1,0 +1,16 @@
+# 1. Disable heavy GPU Window Blur (KawaseDualFilterV2 on 2.5K 120Hz + 2021 Adreno 640 driver)
+ro.surface_flinger.supports_background_blur=0
+ro.custom.blur.enable=false
+persist.sysui.disableBlur=true
+
+# 2. Smooth 120Hz retention on IPS LCD (avoid 300ms drop to 60Hz, still drop to 60Hz after 3s idle)
+ro.surface_flinger.set_touch_timer_ms=2000
+ro.surface_flinger.set_idle_timer_ms=3000
+
+# 3. Disable ART userfaultfd CMC GC (fixes UFFDIO_MOVE ioctl timeout on kernel 4.14)
+ro.dalvik.vm.enable_uffd_gc=false
+persist.device_config.runtime_native_boot.force_disable_uffd_gc=true
+
+# 4. Reduce 120Hz VSync frame drops on borderline frames (8.5-9ms)
+debug.sf.latch_unsignaled=1
+debug.sf.auto_latch_unsignaled=1

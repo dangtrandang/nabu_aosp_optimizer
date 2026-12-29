@@ -1,0 +1,7 @@
+#!/system/bin/sh
+if [ -d /data/adb/modules/nabu_aosp_optimizer ]; then
+    sh /data/adb/modules/nabu_aosp_optimizer/action.sh
+else
+    echo "Khong tim thay module nabu_aosp_optimizer"
+    exit 1
+fi
