@@ -1,6 +1,6 @@
 id=nabu_aosp_optimizer
 name=Nabu (Xiaomi Pad 5) AOSP 16 Performance Optimizer
-version=1.5.0
-versionCode=150
+version=1.5.1
+versionCode=151
 author=Antigravity
-description=Toi uu chuyen biet cho Xiaomi Pad 5 (nabu) chay crDroid/AOSP Android 16 (kernel 4.14): tat Window Blur, khoa 120Hz (2s/3s), anim 0.75x, latch_unsignaled=1, SkiaGL on dinh, tat loi userfaultfd GC, toi uu EAS/ZRAM/UFS, auto xa Launcher3 moi 4h va auto-sleep app it dung (bucket>=30) sau 30s tat man hinh (whitelist qua Cai dat Pin -> Khong han che).
+description=Toi uu chuyen biet cho Xiaomi Pad 5 (nabu) chay crDroid/AOSP Android 16 (kernel 4.14): tat Window Blur, khoa 120Hz (2s/3s), anim 0.75x, latch_unsignaled=1, SkiaGL on dinh, tat loi userfaultfd GC, toi uu EAS/ZRAM/UFS, auto xa Launcher3 moi 4h, auto-sleep app it dung (bucket>=30) sau 30s tat man hinh, va Smart DEXOpt theo versionCode (speed cho game GameSpace).

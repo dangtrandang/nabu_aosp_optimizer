@@ -5,10 +5,12 @@ LOGFILE="$MODDIR/watchdog.log"
 STATEFILE="$MODDIR/restricted_apps.txt"
 LAST_SWEEP_FILE="$MODDIR/.last_sweep"
 LAST_LAUNCHER_FILE="$MODDIR/.last_launcher"
+LAST_DEXOPT_FILE="$MODDIR/.last_dexopt"
 
 SCREEN_OFF_DELAY=30
 MIN_SLEEP_SWEEP_GAP=300
 LAUNCHER_INTERVAL=14400
+DEXOPT_INTERVAL=86400
 BUCKET_THRESHOLD=30
 
 wlog() {
@@ -178,6 +180,25 @@ flush_launcher_if_due() {
     fi
 }
 
+is_charging() {
+    [ "$(cat /sys/class/power_supply/battery/status 2>/dev/null)" = "Charging" ]
+}
+
+run_dexopt_if_due() {
+    local now="$1"
+    if ! is_charging; then
+        return 0
+    fi
+    local last_d=0
+    [ -f "$LAST_DEXOPT_FILE" ] && last_d=$(cat "$LAST_DEXOPT_FILE" 2>/dev/null | tr -dc '0-9')
+    [ -z "$last_d" ] && last_d=0
+    if [ $((now - last_d)) -ge "$DEXOPT_INTERVAL" ]; then
+        sh "$MODDIR/optimizer.sh" dexopt >/dev/null 2>&1
+        echo "$now" > "$LAST_DEXOPT_FILE"
+        wlog "Auto-ran smart_dexopt while charging & screen OFF"
+    fi
+}
+
 # Allow standalone sweep invocation (e.g. from optimizer.sh sleep)
 if [ "$1" = "sweep" ]; then
     auto_sleep_rare_apps
@@ -210,8 +231,11 @@ fi
 if [ ! -f "$LAST_SWEEP_FILE" ]; then
     echo 0 > "$LAST_SWEEP_FILE"
 fi
+if [ ! -f "$LAST_DEXOPT_FILE" ]; then
+    echo 0 > "$LAST_DEXOPT_FILE"
+fi
 
-wlog "Watchdog v1.5.0 started (pid=$$, delay=${SCREEN_OFF_DELAY}s, bucket>=${BUCKET_THRESHOLD}, launcher_interval=${LAUNCHER_INTERVAL}s)"
+wlog "Watchdog v1.5.1 started (pid=$$, delay=${SCREEN_OFF_DELAY}s, bucket>=${BUCKET_THRESHOLD}, launcher_interval=${LAUNCHER_INTERVAL}s, dexopt_interval=${DEXOPT_INTERVAL}s)"
 
 while true; do
     logcat -b events -T 1 -s screen_toggled 2>/dev/null | while IFS= read -r line; do
@@ -230,6 +254,7 @@ while true; do
                     echo "$NOW" > "$LAST_SWEEP_FILE"
                 fi
                 flush_launcher_if_due "$NOW"
+                run_dexopt_if_due "$NOW"
                 ;;
         esac
     done

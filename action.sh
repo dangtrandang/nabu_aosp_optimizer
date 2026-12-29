@@ -7,7 +7,7 @@ DEVICE_CODENAME=$(getprop ro.product.device)
 [ -z "$DEVICE_CODENAME" ] && DEVICE_CODENAME="nabu"
 
 echo "======================================"
-echo "  NABU AOSP 16 OPTIMIZER v1.5.0"
+echo "  NABU AOSP 16 OPTIMIZER v1.5.1"
 echo "  Device: $DEVICE_MODEL ($DEVICE_CODENAME)"
 echo "======================================"
 echo ""

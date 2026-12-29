@@ -147,26 +147,71 @@ apply_kernel() {
 }
 
 smart_dexopt() {
-    log "--> Dang quet ung dung moi can bien dich (Smart DEX speed-profile)..."
+    log "--> Dang quet ung dung/game moi hoac vua cap nhat (Version-aware Smart DEXOpt)..."
     [ ! -f "$APP_RECORD" ] && touch "$APP_RECORD"
 
-    local user_apps
-    user_apps=$(pm list packages -3 | sed 's/^package://')
-    local new_count=0
+    local raw_games games
+    raw_games=$(settings get system gamespace_game_list 2>/dev/null)
+    games=""
+    if [ -n "$raw_games" ] && [ "$raw_games" != "null" ]; then
+        games=" $(echo "$raw_games" | tr ';,' '\n\n' | cut -d= -f1 | tr '\n' ' ') "
+    fi
 
-    for app in $user_apps; do
-        if ! grep -q "^$app$" "$APP_RECORD" 2>/dev/null; then
-            log "  [Bien dich] $app..."
-            cmd package compile -m speed-profile "$app" >/dev/null 2>&1
-            echo "$app" >> "$APP_RECORD"
-            new_count=$((new_count + 1))
+    local new_count=0
+    local skip_count=0
+    local line pkg vc mode cur_status entry
+    local tmp_rec="$APP_RECORD.tmp"
+    cp "$APP_RECORD" "$tmp_rec" 2>/dev/null || : > "$tmp_rec"
+
+    while IFS= read -r line; do
+        [ -z "$line" ] && continue
+        pkg=$(echo "$line" | sed -n 's/^package:\([^ ]*\).*/\1/p')
+        vc=$(echo "$line" | sed -n 's/.*versionCode:\([0-9]*\).*/\1/p')
+        [ -z "$pkg" ] && continue
+        [ -z "$vc" ] && vc="0"
+        entry="${pkg}:${vc}"
+
+        if grep -qx "$entry" "$tmp_rec" 2>/dev/null; then
+            continue
         fi
-    done
+
+        mode="speed-profile"
+        case "$games" in
+            *" $pkg "*) mode="speed" ;;
+        esac
+
+        cur_status=$(dumpsys package "$pkg" 2>/dev/null | grep -m 1 "status=" || true)
+        if [ "$mode" = "speed" ] && echo "$cur_status" | grep -q "\[status=speed\]"; then
+            grep -vE "^${pkg}(:|$)" "$tmp_rec" > "$tmp_rec.2" 2>/dev/null || : > "$tmp_rec.2"
+            echo "$entry" >> "$tmp_rec.2"
+            mv "$tmp_rec.2" "$tmp_rec"
+            skip_count=$((skip_count + 1))
+            continue
+        elif [ "$mode" = "speed-profile" ] && echo "$cur_status" | grep -qE "\[status=(speed-profile|speed)\]"; then
+            grep -vE "^${pkg}(:|$)" "$tmp_rec" > "$tmp_rec.2" 2>/dev/null || : > "$tmp_rec.2"
+            echo "$entry" >> "$tmp_rec.2"
+            mv "$tmp_rec.2" "$tmp_rec"
+            skip_count=$((skip_count + 1))
+            continue
+        fi
+
+        log "  [Bien dich:$mode] $pkg (vc=$vc)..."
+        cmd package compile -m "$mode" -f "$pkg" >/dev/null 2>&1
+        grep -vE "^${pkg}(:|$)" "$tmp_rec" > "$tmp_rec.2" 2>/dev/null || : > "$tmp_rec.2"
+        echo "$entry" >> "$tmp_rec.2"
+        mv "$tmp_rec.2" "$tmp_rec"
+        new_count=$((new_count + 1))
+    done <<EOF
+$(pm list packages -3 --show-versioncode 2>/dev/null)
+EOF
+
+    sort -u "$tmp_rec" > "$APP_RECORD" 2>/dev/null
+    rm -f "$tmp_rec" "$tmp_rec.2"
 
     if [ "$new_count" -gt 0 ]; then
-        log "  [OK] Da bien dich xong $new_count ung dung moi."
+        log "  [OK] Da bien dich xong $new_count ung dung/game moi hoac vua cap nhat (bo qua $skip_count da dat chuan)."
     else
-        log "  [OK] Tat ca ung dung da duoc toi uu tu truoc."
+        log "  [OK] Tat ca ung dung/game da o muc toi uu (bo qua $skip_count da dat chuan)."
     fi
 }
 
@@ -265,14 +310,14 @@ print_status() {
 
 case "$1" in
     boot)
-        echo "=== KHOI DONG NABU AOSP 16 OPTIMIZER v1.5.0 ($DEVICE_MODEL - $DEVICE_CODENAME) ===" >> "$LOGFILE"
+        echo "=== KHOI DONG NABU AOSP 16 OPTIMIZER v1.5.1 ($DEVICE_MODEL - $DEVICE_CODENAME) ===" >> "$LOGFILE"
         apply_display_settings
         apply_kernel
         if [ ! -f "$APP_RECORD" ]; then
-            pm list packages -3 | sed 's/^package://' > "$APP_RECORD"
+            pm list packages -3 --show-versioncode 2>/dev/null | sed -n 's/^package:\([^ ]*\) versionCode:\([0-9]*\).*/\1:\2/p' > "$APP_RECORD"
         fi
         ensure_watchdog
-        log "=== NAP THANH CONG (event-driven watchdog: auto-sleep 30s + xa Launcher3 4h) ==="
+        log "=== NAP THANH CONG (watchdog: auto-sleep 30s + xa Launcher3 4h + auto-dexopt sac/tat man) ==="
         ;;
     scan|manual)
         apply_display_settings
@@ -281,6 +326,9 @@ case "$1" in
         flush_launcher
         ensure_watchdog
         print_status
+        ;;
+    dexopt)
+        smart_dexopt
         ;;
     flush)
         flush_launcher

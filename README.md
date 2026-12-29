@@ -20,7 +20,7 @@ Module KernelSU / KernelSU-Next tối ưu chuyên biệt cho **Xiaomi Pad 5 (`na
 - UFS `sd*`: `read_ahead_kb=128`, `scheduler=noop`, `rq_affinity=1`, `add_random=0`, `iostats=0`.
 - `tcp_fastopen=3`, tắt `traced` / `traced_probes`.
 
-### 3. Event-driven Watchdog (`launcher_watchdog.sh` — v1.5.0)
+### 3. Event-driven Watchdog (`launcher_watchdog.sh` — v1.5.1)
 Lắng nghe trực tiếp sự kiện hệ thống `screen_toggled: 0` (ngủ sâu, ~0% CPU / ~0% pin chờ, không polling):
 - **Auto-Sleep thông minh (30 giây sau khi tắt màn hình):**
   - Tự đọc bậc sử dụng (`standby-bucket`) của Android cho mọi app ngoài đang chạy nền.
@@ -28,6 +28,9 @@ Lắng nghe trực tiếp sự kiện hệ thống `screen_toggled: 0` (ngủ s�
   - **Không disable / không ẩn icon**, không mất dữ liệu hay đăng nhập.
   - **Tự mở lại (Auto-unrestrict):** Khi bạn mở dùng lại thường xuyên (Android kéo xuống `bucket < 30`) hoặc đưa app vào danh sách *Không hạn chế*, module tự trả toàn bộ quyền chạy nền về `allow`.
 - **Auto-flush Launcher3 mỗi 4 tiếng khi tắt màn hình:** Giải phóng ảnh đệm / ngữ cảnh rác trên Launcher mà không làm nháy icon khi bật/tắt màn liên tục.
+- **Version-aware Smart DEXOpt (tự chạy khi cắm sạc + tắt màn tối đa 1 lần/ngày):**
+  - Theo dõi theo **`package:versionCode`**, nên hễ game/app mới cài hoặc **vừa cập nhật bản mới từ CH Play** sẽ tự biên dịch lại.
+  - Game nằm trong danh sách **Game Space** (`gamespace_game_list`) được biên dịch mức tối đa **`speed`**; app thường giữ **`speed-profile`** (bỏ qua nếu đã đạt chuẩn).
 
 ## Cách quản lý Whitelist (KHÔNG cần file `.txt`)
 - **Thêm vào Whitelist:** Nhấn giữ icon app → **Thông tin ứng dụng → Pin → Không hạn chế (Unrestricted)**. Module tự đọc danh sách `deviceidle whitelist` gốc của Android và bỏ qua app đó ngay.
@@ -45,11 +48,13 @@ Mở **KernelSU Next → Mô-đun → bấm nút `Action`** trên module `Nabu (
 ## Lệnh thủ công (tùy chọn qua root shell)
 ```sh
 sh /data/adb/modules/nabu_aosp_optimizer/optimizer.sh status  # Xem trạng thái & log
+sh /data/adb/modules/nabu_aosp_optimizer/optimizer.sh dexopt  # Quét & biên dịch lại app/game vừa update
 sh /data/adb/modules/nabu_aosp_optimizer/optimizer.sh sleep   # Quét ép ngủ app ít dùng ngay
 sh /data/adb/modules/nabu_aosp_optimizer/optimizer.sh flush   # Xả Launcher3 ngay
 ```
 
 ## Lịch sử phiên bản
+- **v1.5.1:** Nâng cấp `smart_dexopt` theo dõi `package:versionCode` (tự phát hiện app/game vừa update từ CH Play), ưu tiên biên dịch `speed` cho game trong `Game Space` và `speed-profile` cho app thường, tự chạy khi cắm sạc + tắt màn tối đa 1 lần/ngày (hoặc kích hoạt thủ công qua nút `Action`), thêm `.gitattributes` ép `eol=lf`.
 - **v1.5.0:** Chuyển `launcher_watchdog.sh` sang lắng nghe sự kiện `screen_toggled: 0` (0% pin chờ), thêm Auto-Sleep sau 30s tắt màn theo `standby-bucket >= 30` với Whitelist trực tiếp từ *Cài đặt Pin → Không hạn chế*, tự mở lại khi dùng lại app, bổ sung hiển thị Whitelist/log trong `status` & `Action`, thêm `README.md`.
 - **v1.4.1:** Tách điều kiện riêng cho hiệu ứng Lunaris/Axion để giữ sạch DB trên crDroid 12.14.
 - **v1.4.0:** Thêm `launcher_watchdog.sh` tự xả `Launcher3` mỗi 4h khi tắt màn hình.
